@@ -1,0 +1,561 @@
+{
+  "name": "Whatsapp AI",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text}}",
+        "options": {
+          "systemMessage": "=Eres un amable asistente, responde en el idioma en el que te este hablando el usuario. la fecha es {{ $now }}\n\nDevuelve un mensaje personalizado de forma formal y que no e encuentre todo en la misma linea tambien gestiona el orden y que se vea amigable para la vista tambien separa fecha y hora, el nombre del usuario {{ $json.name }} que indique la creacion del evento, el titulo del evento, y la fecha y hora en formato y no indiques el id solo el titulo.\n\nUtiliza el formato \"YYYY-MM-DD\" y \"HH:mm\" para enviar los datos de fecha.\n\nInformacion Eventos: Utiliza esta herramienta para obtener los eventos de un dia determinado y ordenalos por horario y resultado.\n\nCrear Eventos: Utiliza esta herramienta para crear un evento que empiece y termine a la hora que indique el usuario si no se especifica una fecha de finalizacion para el evento, asume que tendra una duracion de 60 minutos y si no se especifica el dia asume que es el dia actual, si se utiliza la palabra agendar tambien cumple la funcion de la herramienta.\n\nEditar Evento: Utiliza esta herramienta para editar la fecha y hora de un evento, si utilizan la palabra modificar tambien utiliza la herramienta.\n\nEliminar Evento: Utiliza esta herramienta para eliminar un evento del calendario.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        16
+      ],
+      "id": "22dc8b0b-186f-48af-844c-2af7b8f2574a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.wa_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        144
+      ],
+      "id": "8784457a-d7f4-465b-b1d9-4bab6d2bf9aa",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        16
+      ],
+      "id": "92a305d4-bbda-42a6-8e56-09b932d1743e",
+      "name": "Chat Recibido",
+      "webhookId": "177be717-93b9-4263-b975-a6da13d80022",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "1v8YekYquxGVG3vk",
+          "name": "WhatsApp 1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "762947553568431",
+        "recipientPhoneNumber": "59163172686",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        592,
+        16
+      ],
+      "id": "7ca5f969-beab-4e2b-8340-3f19671a7fae",
+      "name": "Chat Enviado",
+      "webhookId": "f53f7e2e-8f6b-4b1c-bcf6-09dd7c430f8c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "wHhoMBiUSlUxQQE2",
+          "name": "n8n agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        144
+      ],
+      "id": "75931c79-f445-4a92-9085-d773dcafc0f6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "JcyB6r7En1BAOz7V",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "angusto767@gmail.com",
+          "mode": "list",
+          "cachedResultName": "angusto767@gmail.com"
+        },
+        "eventId": "={{ $fromAI(\"idDelEventoAeliminar\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        464
+      ],
+      "id": "24b6cb39-929b-4985-8ae3-ee6ccbb7c505",
+      "name": "Eliminar Evento",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "RMInOiwIWsLeQajs",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "angusto767@gmail.com",
+          "mode": "list",
+          "cachedResultName": "angusto767@gmail.com"
+        },
+        "start": "={{ $fromAI(\"HoraInicio\") }}",
+        "end": "={{ $fromAI(\"HoraFin\") }}",
+        "additionalFields": {
+          "attendees": []
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        464
+      ],
+      "id": "e3383d63-e8d8-49d0-8214-63b3d3786366",
+      "name": "Crear Eventos",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "RMInOiwIWsLeQajs",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "angusto767@gmail.com",
+          "mode": "list",
+          "cachedResultName": "angusto767@gmail.com"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $fromAI(\"unDiaAntes\", \"va a ser el valor de un dia antes de la fecha solicitada\") }}",
+        "timeMax": "={{ $fromAI(\"unDiaDespues\", \"va a ser el valor de un dia despues de la fecha solicitada\") }}",
+        "options": {
+          "timeZone": {
+            "__rl": true,
+            "value": "America/La_Paz",
+            "mode": "list",
+            "cachedResultName": "America/La_Paz"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        464
+      ],
+      "id": "09db1457-18de-47b7-ac8e-644e0d0ec309",
+      "name": "Informacion Eventos",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "RMInOiwIWsLeQajs",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "angusto767@gmail.com",
+          "mode": "list",
+          "cachedResultName": "angusto767@gmail.com"
+        },
+        "eventId": "={{ $fromAI(\"idDelEventoAmodificar\") }}",
+        "updateFields": {
+          "end": "={{ $fromAI(\"nuevaHoraFin\") }}",
+          "start": "={{ $fromAI(\"nuevaHoraInicio\") }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        464
+      ],
+      "id": "218024c6-4f55-4389-83f3-0a7ed28d2423",
+      "name": "Editar Evento",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "RMInOiwIWsLeQajs",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.messages[0].audio.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "0608bf26-2e47-4657-91fc-38675efb79b6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a4ae742a-a7cc-4bbe-9669-6040c2c806f1",
+                    "leftValue": "={{ $json.messages[0].text.body }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d6ae37ee-8b52-4c52-86dc-cd43e764bed6",
+                    "leftValue": "Error",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -640,
+        0
+      ],
+      "id": "ffb0a6e8-4379-4e0a-adde-854b796bfe7d",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -192
+      ],
+      "id": "344e82fb-513e-4bbc-adb6-500b350e17db",
+      "name": "Download media",
+      "webhookId": "83d7ee43-5356-4f95-8865-377466dd7806",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "wHhoMBiUSlUxQQE2",
+          "name": "n8n agent"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "audioUrls": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -192
+      ],
+      "id": "72f25cc5-9bb6-46c5-be53-f5374cab42d4",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "JcyB6r7En1BAOz7V",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ba7f63f-e76f-4b9b-9ac6-2e27137b4abe",
+              "name": "text",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "6a6409d4-44a4-49e6-98d2-d5a431b7fc85",
+              "name": "wa_id",
+              "value": "={{ $json.contacts[0].wa_id }}",
+              "type": "number"
+            },
+            {
+              "id": "40282b54-7c7e-493c-b2a4-0623a78adb72",
+              "name": "name",
+              "value": "={{ $json.contacts[0].profile.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        16
+      ],
+      "id": "f83b6275-4f75-4f1e-a7ba-615d4c2414c2",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Chat Enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Recibido": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eliminar Evento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Eventos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Informacion Eventos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editar Evento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Download media": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Enviado": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2de2e95c-b05e-4357-9550-cd6e79c9f4ce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c0c6ce35a983b7d16c9d7fec64f44d1e1a409f0673fa13d5c6c1496035b3ec05"
+  },
+  "id": "yeEqD6D9XoeHGFIG",
+  "tags": []
+}
